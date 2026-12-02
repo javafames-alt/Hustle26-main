@@ -1,39 +1,44 @@
 package im.yaHustler.hud;
 
 import im.yaHustler.setting.NumberSetting;
-import im.yaHustler.ui.*;
+import im.yaHustler.ui.InterfaceAssets;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.player.LocalPlayer;
 
 public final class Coordinates extends HudElement {
-    private static final String[] LABELS = {"XYZ", "BPS", "TPS"};
-    private InlineHudLayout.Row layout;
-    private String coords,bps,tps;private int width;private double px,pz,speed;private long last;private Object world;
-    public Coordinates(NumberSetting x,NumberSetting y){super(x,y);}
-    protected void measure(Minecraft mc,boolean editing){
-        long now=System.nanoTime();
-        if(world!=mc.level){world=mc.level;px=mc.player.getX();pz=mc.player.getZ();last=now;speed=0;ServerTelemetry.reset();}
-        if(now-last>=50_000_000L){speed=Math.hypot(mc.player.getX()-px,mc.player.getZ()-pz)*1e9/(now-last);px=mc.player.getX();pz=mc.player.getZ();last=now;}
-        coords=(int)Math.floor(mc.player.getX())+" "+(int)Math.floor(mc.player.getY())+" "+(int)Math.floor(mc.player.getZ());
-        bps=String.format(Locale.ROOT,"%.1f",speed);double value=mc.hasSingleplayerServer()?20:ServerTelemetry.tps();tps=Double.isNaN(value)?"—":String.format(Locale.ROOT,"%.1f",value);
-        float[] labels = new float[3], values = new float[3];
-        String[] text = {coords, bps, tps};
-        for (int i = 0; i < 3; i++) {
-            labels[i] = im.yaHustler.font.FigmaFont.mediumWidth(LABELS[i], 5.76f / 11);
-            values[i] = HudStyle.width(text[i], 6.6f);
+    private static final float FONT = 5.6f;
+    private final AnimatedValue speed = new AnimatedValue();
+    private LocalPlayer player;
+    private String position, bps;
+    private int width;
+
+    public Coordinates(NumberSetting x, NumberSetting y) { super(x, y); }
+
+    @Override
+    protected void measure(Minecraft mc, boolean editing) {
+        if (player != mc.player) {
+            player = mc.player;
+            speed.reset();
         }
-        layout = InlineHudLayout.measure(labels, values, new boolean[]{false, true, true});
-        width = layout.width(); size(width,20);
+        float blocksPerSecond = speed.update((float)(20 * Math.hypot(player.getX() - player.xo,
+            player.getZ() - player.zo)), .1f, System.nanoTime());
+        var block = player.blockPosition();
+        position = block.getX() + "x " + block.getY() + "y " + block.getZ() + "z";
+        bps = String.format(Locale.ROOT, "%.1fbps", blocksPerSecond);
+        width = (int)Math.ceil(38 + HudStyle.width(position, FONT) + HudStyle.width(bps, FONT));
+        size(width, 16);
     }
-    protected void draw(GuiGraphicsExtractor g,Minecraft mc,int x,int y){
-        HudStyle.panel(g,x,y,width,20,1,5.4f);
-        String[] values={coords,bps,tps};
-        for(int i=0;i<3;i++){
-            var metric = layout.metrics()[i];
-            if(i>0){Draw.fillF(g,x+metric.divider(),y+4,.6f,12,0x0effffff);InterfaceAssets.icon(g,i==1?"hud/bps":"hud/tps",x+metric.icon(),y+6.4f,7.2f,HudStyle.accent());}
-            HudStyle.text(g,LABELS[i],x+metric.label(),y+10,HudStyle.accent(),5.76f,true);
-            HudStyle.text(g,values[i],x+metric.value(),y+10,HudStyle.TEXT,6.6f,false);
-        }
+
+    @Override
+    protected void draw(GuiGraphicsExtractor g, Minecraft mc, int x, int y) {
+        HudStyle.panel(g, x, y, width, 16, 1, 4);
+        float cy = y + 8;
+        InterfaceAssets.centeredIcon(g, "coords", x + 8.75f, cy, 5.5f, HudStyle.accent());
+        HudStyle.text(g, position, x + 15.5f, cy, HudStyle.TEXT, FONT, false);
+        float right = x + 23.5f + HudStyle.width(position, FONT);
+        InterfaceAssets.centeredIcon(g, "bps", right + 2.75f, cy, 5.5f, HudStyle.accent());
+        HudStyle.text(g, bps, right + 9.5f, cy, HudStyle.TEXT, FONT, false);
     }
 }

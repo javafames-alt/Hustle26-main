@@ -26,7 +26,7 @@ public abstract class HudElement {
         this.width = width;
         this.height = height;
     }
-    protected float radius() { return 5; }
+    protected float radius() { return 4.5f; }
     protected float shadowTop() { return 0; }
     protected float shadowAlpha() { return 1; }
     public final void extractRenderState(GuiGraphicsExtractor g, Minecraft client, boolean editing, boolean highlight,
@@ -45,7 +45,7 @@ public abstract class HudElement {
             case RIGHT -> Math.max(0, availableX - 7);
             default -> Math.clamp(posX.intValue(), 0, availableX);
         };
-        y = Math.clamp(posY.intValue(), 0, Math.max(0, g.guiHeight() - height));
+        y = Math.clamp(posY.intValue(), 0, Math.max(0, g.guiHeight() - height - (editing ? 16 : 0)));
         long now = System.nanoTime();
         double seconds = frameTime == 0 ? 0 : (now - frameTime) / 1e9;
         frameTime = now;
@@ -98,7 +98,7 @@ public abstract class HudElement {
     public final void savePosition() { posX.set(posX.get()); posY.set(posY.get()); }
     public final void moveTo(int nx, int ny, int screenWidth, int screenHeight, boolean save) {
         double cx = Math.clamp(nx, 0, Math.max(0, screenWidth - width));
-        double cy = Math.clamp(ny, 0, Math.max(0, screenHeight - height));
+        double cy = Math.clamp(ny, 0, Math.max(0, screenHeight - height - 16));
         if (save) { posX.set(cx); posY.set(cy); }
         else { posX.setSilently(cx); posY.setSilently(cy); }
     }

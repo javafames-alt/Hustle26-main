@@ -17,8 +17,8 @@ import net.minecraft.network.chat.Component;
 public final class HudEditorScreen extends Screen {
     private static final int POPUP_WIDTH = 220;
     private static final int HEADER = 23;
-    private static final int TEXT = 0xfff0f4fc, MUTED = 0xffa2b1c9;
-    private static final int RADIUS = 9;
+    private static final int TEXT = 0xfff2f1f6, MUTED = 0xffa0a2af;
+    private static final float RADIUS = 4.5f;
     private final Screen parent;
     private final List<Setting<?>> settings;
     private int x, y;
@@ -45,15 +45,14 @@ public final class HudEditorScreen extends Screen {
         if (gui != null) gui.extractRenderState(g, -1000, -1000, delta);
         else if (blurred) HudBackdrop.add(g, x, y, POPUP_WIDTH, popupHeight, RADIUS);
         Draw.shadow(g, x, y, POPUP_WIDTH, popupHeight, RADIUS, .45f, 6);
-        Draw.rounded(g, x, y, POPUP_WIDTH, popupHeight, RADIUS, HudStyle.panelFill(blurred, 1, tinted));
-        Draw.roundedOutline(g, x, y, POPUP_WIDTH, popupHeight, RADIUS, .7f, 0x24ffffff);
+        Draw.roundedF(g, x, y, POPUP_WIDTH, popupHeight, RADIUS, HudStyle.panelFill(blurred, 1, tinted));
         InterfaceAssets.centeredIcon(g, "hud/settings", x + 14, y + 12, 9, FigmaGuiRenderer.accent());
         FigmaFont.drawMedium(g, getTitle().getString(), x + 24, y + 8, TEXT, 8f / 11);
-        Draw.fillF(g, x + 7, y + HEADER - 1, POPUP_WIDTH - 14, .5f, 0x24ffffff);
+        Draw.fillF(g, x + 7, y + HEADER - 1, POPUP_WIDTH - 14, .5f, 0x0fffffff);
         for (int i = 0; i < settings.size(); i++) {
             Setting<?> setting = settings.get(i);
             int ry = y + HEADER + i * rowHeight;
-            Draw.rounded(g, x + 6, ry + 1, POPUP_WIDTH - 12, rowHeight - 2, 5, 0x981b2639);
+            Draw.roundedF(g, x + 6, ry + 1, POPUP_WIDTH - 12, rowHeight - 2, 3.5f, 0x0fffffff);
             String label = i == 0 ? "Размер" : SettingPresentation.of(setting).label();
             FigmaFont.draw(g, FigmaFont.fit(label, 160, 7f / 11), x + 10, ry + 4, TEXT, 7f / 11);
             switch (setting) {

@@ -1,62 +1,85 @@
 package im.yaHustler.hud;
 
-import im.yaHustler.setting.NumberSetting;
 import im.yaHustler.font.FigmaFont;
+import im.yaHustler.font.MsdfPipeline;
+import im.yaHustler.setting.NumberSetting;
 import im.yaHustler.ui.Draw;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.PlayerInfo;
 
 public final class Staff extends HudElement {
-    private static final int MIN_WIDTH=84, HEADER=18, ROW=15;
-    private static final float NAME_SIZE=6.75f, BADGE_SIZE=6.25f;
-    private static float badgeWidth(String text){return FigmaFont.mediumWidth(text,BADGE_SIZE/11);}
-    private static final String[] MARKERS={"admin","moder","helper","support","curator","owner","developer","staff","админ","модер","хелпер","куратор"};
-    private record Entry(String name,String role,int color,int ping){}
-    private final List<Entry> entries=new ArrayList<>();private int width,height;
+    private static final Pattern ROLE = Pattern.compile(
+        "(?iu)(?<![\\p{L}\\p{N}_])(?:helper|хелпер|помощник|moderator|moder|mod|модератор|модер|мод|administrator|admin|администратор|админ|curator|куратор|owner|владелец|создатель|support|поддержка|trainee|стаж[её]р|staff)(?:\\+)?(?![\\p{L}\\p{N}_])");
+
+    private record Entry(PlayerInfo player, String name, String role, int color) {}
+    private final List<Entry> entries = new ArrayList<>();
     private Object connection;
     private long nextRefresh;
-    public Staff(NumberSetting x,NumberSetting y){super(x,y);}
-    protected void measure(Minecraft mc,boolean editing){
-        long now=System.nanoTime();
-        if(width>0 && connection==mc.getConnection() && now<nextRefresh){showSize(editing);return;}
-        connection=mc.getConnection();nextRefresh=now+250_000_000L;
-        entries.clear();width=MIN_WIDTH;
-        if(mc.getConnection()!=null)for(var p:mc.getConnection().getOnlinePlayers()){
-            String name=p.getProfile().name(),display=p.getTabListDisplayName()==null?name:p.getTabListDisplayName().getString();
-            String lower=(display+" "+name).toLowerCase(Locale.ROOT);
-            if(!staffName(lower))continue;
-            String role="";int color=HudStyle.accent();
-            if(lower.contains("admin")||lower.contains("админ")){role="ADMIN";color=0xffff5050;}
-            else if(lower.contains("moder")||lower.contains("модер")){role="MOD";color=0xff5ab4ff;}
-            else if(lower.contains("helper")||lower.contains("хелпер")){role="HELPER";color=0xff5ae68c;}
-            else if(lower.contains("curator")||lower.contains("owner")||lower.contains("куратор")){role="CURATOR";color=0xffffbe3c;}
-            entries.add(new Entry(name,role,color,p.getLatency()));
-            width=Math.max(width,(int)Math.ceil(26+HudStyle.width(name,NAME_SIZE)+badgeWidth(p.getLatency()+"ms")
-                +(role.isEmpty()?0:badgeWidth(role)+5)));
+    private int width;
+
+    public Staff(NumberSetting x, NumberSetting y) { super(x, y); }
+
+    @Override
+    protected void measure(Minecraft mc, boolean editing) {
+        long now = System.nanoTime();
+        if (connection != mc.getConnection() || now >= nextRefresh) {
+            connection = mc.getConnection();
+            nextRefresh = now + 250_000_000L;
+            refresh(mc);
         }
-        entries.sort(Comparator.comparing(Entry::name,String.CASE_INSENSITIVE_ORDER));
-        height=HEADER+(entries.isEmpty()?0:5+entries.size()*ROW);showSize(editing);
+        if (editing || !entries.isEmpty() || HudStyle.options().emptyLists.enabled()) {
+            size(width, HudStyle.LIST_HEADER + entries.size() * HudStyle.LIST_ROW);
+        }
     }
-    private void showSize(boolean editing) {
-        var options = HudStyle.options();
-        if (editing || !entries.isEmpty() || options != null && options.emptyLists.enabled()) size(width, height);
+
+    private void refresh(Minecraft mc) {
+        entries.clear();
+        width = 90;
+        if (mc.getConnection() == null) return;
+        for (PlayerInfo player : mc.getConnection().getOnlinePlayers()) {
+            String name = player.getProfile().name();
+            String display = player.getTabListDisplayName() == null ? "" : player.getTabListDisplayName().getString();
+            var team = mc.level.getScoreboard().getPlayersTeam(name);
+            if (team != null) display = team.getPlayerPrefix().getString() + " " + display;
+            var matcher = ROLE.matcher(display);
+            if (!matcher.find()) continue;
+            String role = matcher.group().toUpperCase(Locale.ROOT);
+            int color = role.startsWith("ADMIN") || role.startsWith("АДМИН") ? 0xffff5050
+                : role.startsWith("MOD") || role.startsWith("МОД") ? 0xff5ab4ff : HudStyle.accent();
+            entries.add(new Entry(player, name, role, color));
+            width = Math.max(width, (int)Math.ceil(37 + HudStyle.width(name, HudStyle.LIST_FONT)
+                + HudStyle.width(role, HudStyle.LIST_FONT)));
+        }
+        entries.sort(Comparator.comparing(Entry::name, String.CASE_INSENSITIVE_ORDER));
     }
-    private static boolean staffName(String name){
-        for(String marker:MARKERS)if(name.contains(marker))return true;
-        return false;
-    }
-    protected void draw(GuiGraphicsExtractor g,Minecraft mc,int x,int y){
-        HudStyle.panel(g,x,y,width,height);HudStyle.header(g,x,y,width,"Стафф","staff",!entries.isEmpty());
-        for(int i=0;i<entries.size();i++){
-            Entry e=entries.get(i);float cy=y+28+i*ROW,cx=x+7;
-            HudStyle.row(g,x,cy-6.5f,width);
-            if(!e.role.isEmpty()){HudStyle.text(g,e.role,cx,cy,e.color,BADGE_SIZE,true);cx+=badgeWidth(e.role)+5;}
-            HudStyle.text(g,e.name,cx,cy,HudStyle.TEXT,NAME_SIZE,false);
-            int ping=e.ping<80?0xff5bd584:e.ping<160?0xfff5be46:0xffff5a5a;
-            float pingX=x+width-7-badgeWidth(e.ping+"ms");
-            Draw.circle(g,pingX-4,cy,1,ping);
-            HudStyle.text(g,e.ping+"ms",pingX,cy,HudStyle.TEXT,BADGE_SIZE,true);
+
+    @Override
+    protected void draw(GuiGraphicsExtractor g, Minecraft mc, int x, int y) {
+        int height = HudStyle.LIST_HEADER + entries.size() * HudStyle.LIST_ROW;
+        HudStyle.panel(g, x, y, width, height);
+        HudStyle.header(g, x, y, width, "Staffs", "staff");
+        for (int i = 0; i < entries.size(); i++) {
+            Entry entry = entries.get(i);
+            float cy = HudStyle.rowCenter(y, i);
+            var skin = entry.player.getSkin().body().texturePath();
+            g.pose().pushMatrix();
+            g.pose().translate(x + 6, cy - 4);
+            g.blit(MsdfPipeline.head(), skin, 0, 0, 8, 8, 8, 8, 8, 8, 64, 64, 0xffffffff);
+            if (entry.player.showHat()) g.blit(MsdfPipeline.head(), skin, 0, 0, 40, 8, 8, 8, 8, 8, 64, 64, 0xffffffff);
+            g.pose().popMatrix();
+            float roleX = x + width - 16.25f - HudStyle.width(entry.role, HudStyle.LIST_FONT);
+            String name = FigmaFont.fit(entry.name, (int)(roleX - x - 21), HudStyle.LIST_FONT / 11);
+            HudStyle.text(g, name, x + 17, cy, HudStyle.TEXT, HudStyle.LIST_FONT, false);
+            HudStyle.text(g, entry.role, roleX, cy, entry.color, HudStyle.LIST_FONT, false);
+            int latency = entry.player.getLatency();
+            int color = latency < 80 ? 0xff5bd584 : latency < 160 ? 0xfff5be46 : 0xffff5a5a;
+            Draw.circle(g, x + width - 8.25f, cy, 2, color);
         }
     }
 }

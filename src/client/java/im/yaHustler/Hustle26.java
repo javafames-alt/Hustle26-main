@@ -159,7 +159,9 @@ public final class Hustle26 implements ClientModInitializer {
             ScreenMouseEvents.allowMouseDrag(screen).register((s, event, dx, dy) ->
                 !hud.drag(event.x(), event.y(), s.width, s.height));
             ScreenMouseEvents.allowMouseRelease(screen).register((s, event) ->
-                !hud.endDrag(event.x(), event.y(), s.width, s.height));
+                event.button() != InputConstants.MOUSE_BUTTON_LEFT || !hud.endDrag(event.x(), event.y(), s.width, s.height));
+            ScreenMouseEvents.allowMouseScroll(screen).register((s, x, y, horizontal, vertical) ->
+                !hud.resizeElement(x, y, vertical));
         });
         OPEN_GUI = KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.hustle263.open_gui", InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT,

@@ -71,7 +71,7 @@ public class HustleFeaturesTest {
         assertTrue(new ClientConfig(profile,registry).load());
         assertEquals(1.8,radius.get());
     }
-    @Test void hudIsHiddenInClickGuiAndItsThemePopupButNotNormalScreens() throws Exception {
+    @Test void worldOverlaysAreHiddenInClickGuiAndItsPopups() throws Exception {
         // Only type/parent identity is inspected; Screen constructors require a live Minecraft font.
         var unsafeField=sun.misc.Unsafe.class.getDeclaredField("theUnsafe");unsafeField.setAccessible(true);
         var unsafe=(sun.misc.Unsafe)unsafeField.get(null);
@@ -126,7 +126,7 @@ public class HustleFeaturesTest {
     @Test void importedMixinMethodsAndInvocationTargetsExistInMinecraft263() throws Exception {
         for (String name : new String[]{"HustleWorldRendererMixin","AmbienceFogMixin",
                 "AmbienceWeatherMixin","WeatherRenderingMixin","AmbienceCloudMixin","AmbienceClockManagerMixin","AmbienceClockMixin",
-                "ClickGuiHudMixin","FirstPersonHandsRendererMixin","SwingDurationMixin","BlockPlacementMixin","WeaponCosmeticsMixin","ActionMouseMixin","ElytraTakeoffMixin","AvatarRendererMixin","KeyboardInputMixin",
+                "FirstPersonHandsRendererMixin","SwingDurationMixin","BlockPlacementMixin","WeaponCosmeticsMixin","ActionMouseMixin","ElytraTakeoffMixin","AvatarRendererMixin","KeyboardInputMixin",
                 "NoSlowMovementMixin","MovementEntityMixin","MovementLocalPlayerMixin","MovementPacketMixin","MovementWebBlockMixin",
                 "BoosterFireworkRocketMixin","GrimGlideVelocityMixin","GrimGlidePlayerMixin","GrimGlideTimerMixin","GrimGlidePacketMixin","GrimGlideCorrectionMixin"}) {
             var mixin=bytecode("im/yaHustler/mixin/"+name);

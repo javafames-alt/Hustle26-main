@@ -92,7 +92,6 @@
     "GammaLightmapMixin",
     "AmbienceClockManagerMixin",
     "AmbienceClockMixin",
-    "ClickGuiHudMixin",
     "WeaponCosmeticsMixin",
     "BlockPlacementMixin",
     "ActionMouseMixin",

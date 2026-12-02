@@ -66,7 +66,41 @@ public final class RWHelper extends PortModule {
     private int menuSlot(int slot){return slot<9?36+slot:slot;}
     private void swapOffhand(int slot){mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId,menuSlot(slot),40,ContainerInput.SWAP,mc.player);}
     private void restore(){if(mc.player==null||mc.gameMode==null){reset();return;}if(mc.player.containerMenu!=mc.player.inventoryMenu||!mc.player.inventoryMenu.getCarried().isEmpty())return;if(!ItemStack.isSameItemSameComponents(mc.player.getInventory().getItem(orbSlot),originalOrb)){orbSlot=-1;originalOrb=ItemStack.EMPTY;return;}if(acquire()){swapOffhand(orbSlot);orbSlot=-1;originalOrb=ItemStack.EMPTY;InvActionUtil.get().release(id());}}
-    private int find(int kind){Item item=kind==0?Items.FIREWORK_STAR:kind==1?Items.FLOWER_BANNER_PATTERN:Items.HEART_OF_THE_SEA;String name=kind==0?"Анти Полет":kind==1?"Свиток опыта":"Ловушка";for(int i=0;i<36;i++){var stack=mc.player.getInventory().getItem(i);var custom=stack.getCustomName();if(stack.is(item)&&(custom!=null&&custom.getString().equals(name)||kind!=2&&stack.getHoverName().getString().equals(name)))return i;}return -1;}
+    private int find(int kind){for(int i=0;i<36;i++)if(matchesBindItem(mc.player.getInventory().getItem(i),kind))return i;return -1;}
+    private static Item bindItem(int kind) {
+        return switch (kind) {
+            case 0 -> Items.FIREWORK_STAR;
+            case 1 -> Items.FLOWER_BANNER_PATTERN;
+            default -> Items.HEART_OF_THE_SEA;
+        };
+    }
+    private static boolean matchesBindItem(ItemStack stack, int kind) {
+        if (!stack.is(bindItem(kind))) return false;
+        String name = kind == 0 ? "Анти Полет" : kind == 1 ? "Свиток опыта" : "Ловушка";
+        var custom = stack.getCustomName();
+        return custom != null && custom.getString().equals(name) || kind != 2 && stack.getHoverName().getString().equals(name);
+    }
+    public record HudItemBind(ItemStack icon, String key, int count) {}
+
+    public List<HudItemBind> hudItemBinds(Minecraft client, boolean preview) {
+        List<HudItemBind> binds = new ArrayList<>(3);
+        var keys = List.of(antiFly, scroll, trap);
+        for (int kind = 0; kind < keys.size(); kind++) {
+            var key = keys.get(kind);
+            if (key.get() == -1) continue;
+            ItemStack icon = ItemStack.EMPTY;
+            int count = 0;
+            for (int slot = 0; slot < 36; slot++) {
+                var stack = client.player.getInventory().getItem(slot);
+                if (!matchesBindItem(stack, kind)) continue;
+                if (icon.isEmpty()) icon = stack;
+                count += stack.getCount();
+            }
+            if (count > 0) binds.add(new HudItemBind(icon, key.label(), count));
+            else if (preview) binds.add(new HudItemBind(bindItem(kind).getDefaultInstance(), key.label(), 1));
+        }
+        return binds;
+    }
     private boolean use(int slot,boolean anti){
         if(mc.player.getCooldowns().isOnCooldown(mc.player.getInventory().getItem(slot)))return true;
         if(!acquire())return false;int selected=mc.player.getInventory().getSelectedSlot();

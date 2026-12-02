@@ -14,7 +14,7 @@ public enum ThemeColor {
     SELECTED("Цвет выбранного элемента", 0xb00f1628),
     TEXT("Активный текст", 0xffe4e8f0),
     TEXT_OFF("Не активный текст", 0xff7d8698),
-    GUI_ACCENT("Акцент", 0xffe8b1ce),
+    GUI_ACCENT("Акцент", 0xff8bb9ff),
     GUI_PANEL("Панели", 0xcf0a0c12),
     GUI_HEADER("Боковая панель", 0xcf0a0c12),
     GUI_FIELD("Поля и кнопки", 0xeb12131a),

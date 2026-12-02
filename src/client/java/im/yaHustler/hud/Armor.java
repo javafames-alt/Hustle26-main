@@ -1,27 +1,32 @@
 package im.yaHustler.hud;
 
-import im.yaHustler.setting.NumberSetting;
-import im.yaHustler.ui.Draw;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 
-public final class Armor extends HudElement {
-    private static final EquipmentSlot[] SLOTS={EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET};
-    public Armor(NumberSetting x,NumberSetting y){super(x,y);}
-    protected void measure(Minecraft mc,boolean editing){size(HudStyle.options().armorOrientation.is("Vertical")?22:86,HudStyle.options().armorOrientation.is("Vertical")?75:25);}
-    protected void draw(GuiGraphicsExtractor g,Minecraft mc,int x,int y){
-        var o=HudStyle.options(); boolean vertical=o.armorOrientation.is("Vertical");
-        HudStyle.panel(g,x,y,vertical?22:86,vertical?75:25);
-        for(int i=0;i<4;i++){
-            var stack=mc.player.getItemBySlot(SLOTS[o.armorReverse.enabled()?3-i:i]);
-            float ix=x+(vertical?3:5+i*20), iy=y+(vertical?2.5f+i*17.5f:2.5f);
-            if(stack.isEmpty())continue;
-            g.pose().pushMatrix();g.pose().translate(ix,iy);g.pose().scale(vertical?.8f:1,vertical?.8f:1);g.item(stack,0,0);g.pose().popMatrix();
-            if(o.armorPercentage.enabled()&&stack.isDamageableItem()){
-                float fraction=1-stack.getDamageValue()/(float)Math.max(1,stack.getMaxDamage());String text=Math.round(fraction*100)+"%";
-                HudStyle.text(g,text,ix+(16-HudStyle.width(text,4.5f))/2,iy+(vertical?14:19),fraction<.2f?0xffff6b6b:HudStyle.TEXT,4.5f,true);
-            }
+public final class Armor {
+    private static final Identifier HOTBAR = Identifier.withDefaultNamespace("hud/hotbar");
+    private static final EquipmentSlot[] SLOTS = {
+        EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+
+    public void draw(GuiGraphicsExtractor graphics, Minecraft client) {
+        int width = graphics.guiWidth();
+        int center = width / 2;
+        int x = client.player.getMainArm() == HumanoidArm.LEFT ? center - 177 : center + 95;
+        if (x + 82 > width || x < 0) return;
+        int y = graphics.guiHeight() - 22;
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR, 182, 22, 0, 0, x, y, 81, 22);
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR, 182, 22, 181, 0, x + 81, y, 1, 22);
+        for (int i = 0; i < SLOTS.length; i++) {
+            var stack = client.player.getItemBySlot(SLOTS[i]);
+            if (stack.isEmpty()) continue;
+            int itemX = x + 3 + i * 20;
+            graphics.item(stack, itemX, y + 3);
+            graphics.itemDecorations(client.font, stack, itemX, y + 3);
         }
     }
 }

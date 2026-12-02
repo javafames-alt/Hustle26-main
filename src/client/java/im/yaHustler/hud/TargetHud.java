@@ -4,7 +4,9 @@ import im.yaHustler.font.FigmaFont;
 import im.yaHustler.font.MsdfPipeline;
 import im.yaHustler.setting.NumberSetting;
 import im.yaHustler.ui.Draw;
+import im.yaHustler.ui.GuiOpacity;
 import im.yaHustler.ui.InterfaceAssets;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -14,20 +16,17 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 public final class TargetHud extends HudElement {
-    private static final float H = 34f, RADIUS = 9f, HEAD = 22f, RING = 9.5f;
-    private static final long KEEP_MS = 1000;
-    private static final int ABSORPTION = 0xffffcc00;
+    private static final int WIDTH = 98, HEIGHT = 30;
+    private static final float RADIUS = 4.5f, HEAD = 22;
+    private static final long KEEP_MS = 450;
+    private static final int ABSORPTION = 0xffffce73;
     private static final EquipmentSlot[] GEAR = {
-        EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+        EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND
     };
     private LivingEntity target, shownTarget;
     private long lastSeen, lastFrame;
-    private float alpha, hp = -1, trail = -1, dt;
+    private float alpha, hp = -1, trail = -1, displayHealth = -1, dt;
     private boolean showHealth, showEquipment;
-    private int gearCount;
-    private int hpValue = Integer.MIN_VALUE;
-    private String hpText = "";
-    private int measuredWidth = 120;
 
     public TargetHud(NumberSetting x, NumberSetting y) {
         super(x, y);
@@ -59,7 +58,7 @@ public final class TargetHud extends HudElement {
         boolean show = target != null;
         alpha = approach(alpha, show ? 1 : 0, dt * (show ? 9 : 5));
         if (show) {
-            if (shownTarget != target) hp = trail = -1;
+            if (shownTarget != target) hp = trail = displayHealth = -1;
             shownTarget = target;
         }
         if (shownTarget == null || alpha <= .02f) {
@@ -70,18 +69,7 @@ public final class TargetHud extends HudElement {
         var options = HudStyle.options();
         showEquipment = options == null || options.targetEquipment.enabled();
         showHealth = options == null || options.targetHealth.enabled();
-        String name = shownTarget.getName().getString();
-        float nameWidth = FigmaFont.mediumWidth(name, 8f / 11);
-        gearCount = 0;
-        if (showEquipment) {
-            for (EquipmentSlot slot : GEAR) {
-                if (!shownTarget.getItemBySlot(slot).isEmpty()) gearCount++;
-            }
-        }
-        float centerWidth = Math.max(nameWidth, gearCount * 11f);
-        centerWidth = Math.clamp(centerWidth, 40f, 120f);
-        measuredWidth = (int)Math.ceil(6f + HEAD + 7f + centerWidth + 7f + (showHealth ? 8f + RING * 2 : 0));
-        size(measuredWidth, (int) H);
+        size(WIDTH, HEIGHT);
     }
 
     private LivingEntity find(Minecraft client) {
@@ -106,56 +94,44 @@ public final class TargetHud extends HudElement {
         hp = ease(hp, Math.clamp(health / max, 0, 1), 9.2f);
         trail = trail < hp ? hp : ease(trail, hp, 7.4f);
 
-        HudStyle.panel(g, ix, iy, measuredWidth, (int) H, a, RADIUS);
+        HudStyle.panel(g, ix, iy, WIDTH, HEIGHT, a, RADIUS);
+        head(g, entity, x + 4, y + 4, a);
 
-        float hx = x + 6f, hy = y + (H - HEAD) / 2f;
-        head(g, entity, hx, hy, a);
+        float textX = x + 30;
+        float healthX = x + 93.5f;
+        if (showHealth) {
+            displayHealth = ease(displayHealth, health + gold, 9.2f);
+            long tenths = Math.round(displayHealth * 10);
+            String value = "hp " + (displayHealth >= 10000 ? String.format(Locale.ROOT, "%.2g", displayHealth)
+                : tenths / 10 + "." + tenths % 10);
+            healthX -= HudStyle.width(value, 6);
+            HudStyle.text(g, value, healthX, y + 7.5f, fade(accent, a), 6, false);
+        }
+        String name = FigmaFont.fit(entity.getName().getString(), (int)(healthX - textX - 3), 6f / 11);
+        HudStyle.text(g, name, textX, y + 7.5f, fade(HudStyle.TEXT, a), 6, false);
 
-        float tx = hx + HEAD + 7f;
-        float cy = y + H / 2f;
-        float ringX = x + measuredWidth - 7f - RING;
-        float nameRight = showHealth ? ringX - RING - 8 : x + measuredWidth - 7;
-        String name = FigmaFont.fitMedium(entity.getName().getString(), (int)(nameRight - tx), 7.8f / 11);
-        HudStyle.text(g, name, tx, cy - (gearCount > 0 ? 6 : 0), fade(HudStyle.TEXT, a), 7.8f, true);
-
-        float ixPos = tx;
-        float itemY = cy + 3f;
-        if (gearCount > 0) {
-            float prevOpacity = im.yaHustler.ui.GuiOpacity.push(a);
+        if (showEquipment) {
+            float previous = GuiOpacity.push(a);
             try {
-                for (EquipmentSlot slot : GEAR) {
-                    ItemStack stack = entity.getItemBySlot(slot);
-                    if (stack.isEmpty()) continue;
-                    referenceItem(g, stack, ixPos, itemY);
-                    ixPos += 11f;
+                for (int i = 0; i < GEAR.length; i++) {
+                    ItemStack stack = entity.getItemBySlot(GEAR[i]);
+                    float center = textX + 3 + i * 8.5f;
+                    if (stack.isEmpty()) Draw.circle(g, center, y + 17, 1, 0x66b8aec7);
+                    else HudStyle.item(g, stack, center, y + 17, 8.5f);
                 }
             } finally {
-                im.yaHustler.ui.GuiOpacity.restore(prevOpacity);
+                GuiOpacity.restore(previous);
             }
         }
 
         if (showHealth) {
-            Draw.circle(g, ringX, cy, RING + .5f, fade(HudStyle.FIELD, a));
-            HudStyle.arc(g, ringX, cy, RING, 1, fade(0x70566886, a));
-            HudStyle.arc(g, ringX, cy, RING, trail, fade(0xff8196b5, a));
-            HudStyle.arc(g, ringX, cy, RING, hp, fade(gold > 0 ? ABSORPTION : accent, a));
-            float textScale = 6.5f / 11;
-            String hpVal = FigmaFont.fitMedium(hp(health + gold), (int)(RING * 2 - 3), textScale);
-            float tw = FigmaFont.mediumWidth(hpVal, textScale);
-            HudStyle.text(g, hpVal, ringX - tw / 2f, cy, fade(HudStyle.TEXT, a), 6.5f, true);
-        }
-    }
-
-    private static void referenceItem(GuiGraphicsExtractor g, ItemStack stack, float x, float y) {
-        if (stack.isEmpty()) return;
-        g.pose().pushMatrix();
-        g.pose().translate(x, y);
-        g.pose().scale(9.5f / 16f, 9.5f / 16f);
-        g.item(stack, 0, 0);
-        g.pose().popMatrix();
-        if (stack.isDamageableItem()) {
-            float remaining = 1 - stack.getDamageValue() / (float) Math.max(1, stack.getMaxDamage());
-            Draw.fillF(g, x, y + 9.5f, 9.5f * remaining, 1f, HudStyle.accent());
+            Draw.roundedF(g, textX, y + 23, 63, 2, 1, fade(0x1cffffff, a));
+            Draw.roundedF(g, textX, y + 23, 63 * trail, 2, 1, fade(accent, a * .35f));
+            Draw.roundedF(g, textX, y + 23, 63 * hp, 2, 1, fade(accent, a));
+            if (gold > 0) {
+                float goldWidth = Math.min(63, 63 * gold / max);
+                Draw.roundedF(g, textX + 63 - goldWidth, y + 23, goldWidth, 2, 1, fade(ABSORPTION, a));
+            }
         }
     }
 
@@ -201,12 +177,4 @@ public final class TargetHud extends HudElement {
         return Math.round((color >>> 24) * Math.clamp(a, 0, 1)) << 24 | color & 0xffffff;
     }
 
-    private String hp(float health) {
-        int value = Math.round(health * 10);
-        if (value != hpValue) {
-            hpValue = value;
-            hpText = value % 10 == 0 ? Integer.toString(value / 10) : value / 10 + "." + value % 10;
-        }
-        return hpText;
-    }
 }

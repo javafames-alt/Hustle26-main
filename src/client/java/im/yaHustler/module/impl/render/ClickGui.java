@@ -14,19 +14,21 @@ import net.minecraft.client.Minecraft;
         description = "Настройка интерфейса, темы и сохранённые конфигурации")
 public final class ClickGui extends Module {
     public final BooleanSetting shaderBackground = new BooleanSetting("Shader Background", false);
-    public final BooleanSetting blur = add(new BooleanSetting("Blur", true).visibleWhen(() -> false));
-    public final NumberSetting blurStrength = add(new NumberSetting("Blur Radius", 14, 8, 30, 1));
+    public final BooleanSetting blur = add(new BooleanSetting("Blur", false));
+    public final NumberSetting blurStrength = add(new NumberSetting("Blur Radius", 14, 8, 30, 1).visibleWhen(blur::enabled));
     public final ModeSetting glassShader = new ModeSetting("Glass Shader", "Off", "Off", "Corner", "Full surface", "Perspective");
     public final NumberSetting shaderStrength = new NumberSetting("Shader Strength", 75, 10, 100, 1);
     public final NumberSetting shaderSpeed = new NumberSetting("Shader Speed", 1, .2, 3, .1);
-    public final NumberSetting scale = add(new NumberSetting("GUI Scale", 1, .55, 1.5, .01));
-    public final BooleanSetting themeBlur = add(new BooleanSetting("Theme Blur", true));
-    public final NumberSetting opacity = add(new NumberSetting("GUI Alpha", .90, 0, 1, .01));
-    public final BooleanSetting shadow = add(new BooleanSetting("GUI Shadow", true));
+    public final NumberSetting scale = add(new NumberSetting("GUI Scale", .9, .5, 1.5, .01));
+    public final BooleanSetting themeBlur = add(new BooleanSetting("Theme Blur", true).visibleWhen(blur::enabled));
+    public final NumberSetting opacity = add(new NumberSetting("GUI Alpha", 1, 0, 1, .01));
+    public final BooleanSetting shadow = add(new BooleanSetting("GUI Shadow", false));
     public final NumberSetting shadowStrength = add(new NumberSetting("GUI Shadow Strength", 65, 0, 100, 1).visibleWhen(shadow::enabled));
     public final NumberSetting shadowSize = add(new NumberSetting("GUI Shadow Size", 8, 2, 20, .5).visibleWhen(shadow::enabled));
-    public final NumberSetting cornerRadius = add(new NumberSetting("Module Corner Radius", 5, 0, 14, 1));
-    public final ModeSetting animation = add(new ModeSetting("Анимация появления", "Cinematic", "Cinematic", "Slide", "Fade", "Off"));
+    public final NumberSetting cornerRadius = add(new NumberSetting("Module Corner Radius", 4, 0, 14, 1));
+    public final ModeSetting animation = add(new ModeSetting("Анимация появления", "Fade", "Cinematic", "Slide", "Fade", "Off"));
+    public final ModeSetting moduleBackground = add(new ModeSetting("Фон модулей", "Тема", "Тема", "Сплошной", "Оттенок"));
+    public final ModeSetting settingStyle = add(new ModeSetting("Стиль настроек", "Новый", "Новый", "Старый"));
 
     @Override
     protected void onEnable() {
